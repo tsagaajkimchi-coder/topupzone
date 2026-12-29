@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TopUpZone — Тоглоомын цэнэглэлт</title>
+  <style>
+    :root {
+      --bg: #090b12;
+      --panel: #111522;
+      --panel-2: #171c2e;
+      --text: #eef2ff;
+      --muted: #9aa4c7;
+      --accent: #7c5cff;
+      --accent-2: #22d3ee;
+      --border: rgba(255, 255, 255, 0.09);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #171b30, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
+      margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
+    .badge {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14); color: var(--accent-2); border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+    .search {
+      width: 100%; max-width: 340px; padding: 10px 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text); outline: none;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+    .card {
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card h3 { margin: 0; font-size: 17px; }
+    .meta { color: var(--muted); font-size: 13px; }
+    .price-range { font-weight: 700; color: var(--accent-2); font-size: 14px; }
+    .btn {
+      cursor: pointer; border: 0; border-radius: 12px; padding: 11px 14px; font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), #5b8cff); color: #fff;
+    }
+    .btn-secondary {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px;
+      background: rgba(255,255,255,0.06); color: var(--text); font-weight: 600; font-size: 13px;
+    }
+    .btn-ghost {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+      background: transparent; color: var(--muted); font-weight: 600;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none;
+      align-items: center; justify-content: center; padding: 14px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 18px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    label { font-size: 13px; color: var(--muted); }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: #0c101b; color: var(--text); font-family: inherit;
+    }
+    .pay-box {
+      border: 1px solid rgba(124, 92, 255, 0.35); background: rgba(12, 16, 29, 0.9);
+      border-radius: 14px; padding: 14px; margin: 12px 0;
+    }
+    .qr-wrap {
+      display: flex; justify-content: center; align-items: center;
+      background: #fff; border-radius: 12px; padding: 10px; margin-bottom: 12px;
+    }
+    .qr-wrap img { width: 210px; height: 210px; object-fit: contain; display: block; }
+    .code-pill {
+      display: inline-block; padding: 5px 10px; border-radius: 8px;
+      background: rgba(124, 92, 255, 0.22); border: 1px solid rgba(124, 92, 255, 0.5);
+      font-weight: 800; letter-spacing: 0.5px; margin: 4px 0;
+    }
+    .pay-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 0; border-top: 1px dashed var(--border); font-size: 13px;
+    }
+    .pay-row:first-of-type { border-top: 0; }
+    .warn { color: var(--warn); font-size: 13px; margin-top: 6px; }
+    .err { color: var(--err); font-size: 13px; margin-top: 6px; }
+    .status { font-size: 13px; color: var(--ok); min-height: 18px; margin-top: 6px; }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+    footer {
+      margin-top: 36px; padding: 16px; border-radius: 14px;
+      border: 1px solid var(--border); background: rgba(17, 21, 34, 0.7);
+      color: var(--muted); font-size: 13px; display: grid; gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <span>TopUpZone</span>
+        <span class="badge">Хурдан цэнэглэлт • Баталгаат</span>
+      </div>
+      <input id="searchInput" class="search" placeholder="Тоглоом хайх (жнь: CS2, MLBB, PUBG)..." />
+    </header>
+
+    <main id="grid" class="grid"></main>
+
+    <footer>
+      <div><strong>Баталгаа & Буцаалт:</strong> Гүйлгээний утга дээр <code>TZ-XXXXXX</code> кодоо заавал бичнэ үү. Буруу ID/Trade URL өгсөн тохиолдолд тоглоомын системээс буцаах боломжгүй.</div>
+      <div><strong>Ажиллах цаг:</strong> Өдөр бүр 09:00–24:00 • <strong>Холбоо барих:</strong> Утас 86777178 • IG/TikTok DM</div>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <h2 id="modalTitle" style="margin:0 0 4px;">Захиалга</h2>
+      <div id="modalSub" class="meta" style="margin-bottom:12px;"></div>
+
+      <div class="field">
+        <label for="packSelect">Багц сонгох</label>
+        <select id="packSelect"></select>
+      </div>
+
+      <div class="field">
+        <label id="idLabel" for="playerId">Player ID / Account</label>
+        <input id="playerId" placeholder="Жишээ: 123456789 эсвэл Steam Trade URL" />
+      </div>
+
+      <div class="field">
+        <label for="serverId">Server / Zone (шаардлагатай бол)</label>
+        <input id="serverId" placeholder="Жишээ: (1234), Asia эсвэл -" />
+      </div>
+
+      <div class="pay-box">
+        <div id="qrFrame" class="qr-wrap"></div>
+        <div style="font-weight:700; color:var(--accent-2);">QR / Дансаар төлөх</div>
+        <div class="meta">Гүйлгээний утгад заавал бичнэ үү:</div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="orderCodeEl" class="code-pill">TZ-000000</span>
+          <button type="button" class="btn-secondary" id="copyCodeBtn">Код хуулах</button>
+        </div>
+        <div class="meta" style="margin-top:6px;">Дүн: <strong id="payAmountEl">0₮</strong></div>
+
+        <div class="pay-row">
+          <span id="bankTextEl">Monpay / IBAN</span>
+          <button type="button" class="btn-secondary" id="copyAccountBtn">Данс хуулах</button>
+        </div>
+        <div class="pay-row">
+          <span id="ibanTextEl">MN52 0050 0991 0679 8117</span>
+          <button type="button" class="btn-secondary" id="copyIbanBtn">IBAN хуулах</button>
+        </div>
+        <div class="pay-row">
+          <span id="holderTextEl">Хүлээн авагч: О.Одбаатар • 86777178</span>
+          <button type="button" class="btn-secondary" id="copyHolderBtn">Нэр/Утас хуулах</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="orderPreview">Захиалгын текст (IG/TikTok DM эсвэл чатаар явуулах)</label>
+        <textarea id="orderPreview" rows="4" readonly></textarea>
+      </div>
+
+      <div id="validationMsg" class="warn"></div>
+      <div class="status" id="copyStatus"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="closeModal">Хаах</button>
+        <button type="button" class="btn-secondary" id="copyTextBtn">Текст хуулах</button>
+        <button type="button" class="btn" id="paidCopy">Төлсөн — Захиалга хуулах</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PAYMENT_CONFIG = {
+      qpayQrImageUrl: "./monpay-qr.png",
+      bankLabel: "Monpay / IBAN",
+      accountNumber: "99106798117",
+      iban: "MN52 0050 0991 0679 8117",
+      accountHolder: "О.Одбаатар",
+      phone: "86777178",
+      contactChannel: "IG/TikTok DM"
+    };
+
+    const GAMES = [
+      {
+        id: "mlbb", name: "Mobile Legends: Bang Bang", category: "MOBA", currency: "Diamonds",
+        idHint: "User ID (жишээ: 123456789)",
+        packs: [
+          { label: "86 Diamonds", price: 6500 },
+          { label: "172 Diamonds", price: 13000 },
+          { label: "Weekly Pass", price: 7500 }
+        ]
+      },
+      {
+        id: "pubg", name: "PUBG Mobile", category: "Shooter", currency: "UC",
+        idHint: "Character ID (жишээ: 5123456789)",
+        packs: [
+          { label: "60 UC", price: 4200 },
+          { label: "325 UC", price: 19500 },
+          { label: "660 UC", price: 38000 }
+        ]
+      },
+      {
+        id: "cs2", name: "Counter-Strike 2", category: "PC", currency: "Wallet",
+        idHint: "Steam Trade URL (https://steamcommunity.com/tradeoffer/new/?partner=...)",
+        requiresTradeUrl: true,
+        packs: [
+          { label: "$5 Wallet", price: 19000 },
+          { label: "$10 Wallet", price: 37500 },
+          { label: "Prime Upgrade", price: 58000 }
+        ]
+      },
+      {
+        id: "discord", name: "Discord", category: "App", currency: "Nitro",
+        idHint: "Discord Username эсвэл User ID",
+        packs: [
+          { label: "Nitro Basic 1 сар", price: 14000 },
+          { label: "Nitro 1 сар", price: 36000 },
+          { label: "2x Server Boost", price: 29000 }
+        ]
+      }
+    ];
+
+    const fmtMnt = (n) => Number(n || 0).toLocaleString("mn-MN") + "₮";
+
+    const grid = document.getElementById("grid");
+    const searchInput = document.getElementById("searchInput");
+    const modal = document.getElementById("modal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSub = document.getElementById("modalSub");
+    const packSelect = document.getElementById("packSelect");
+    const idLabel = document.getElementById("idLabel");
+    const playerId = document.getElementById("playerId");
+    const serverId = document.getElementById("serverId");
+    const orderPreview = document.getElementById("orderPreview");
+    const orderCodeEl = document.getElementById("orderCodeEl");
+    const payAmountEl = document.getElementById("payAmountEl");
+    const bankTextEl = document.getElementById("bankTextEl");
+    const ibanTextEl = document.getElementById("ibanTextEl");
+    const holderTextEl = document.getElementById("holderTextEl");
+    const qrFrame = document.getElementById("qrFrame");
+    const validationMsg = document.getElementById("validationMsg");
+    const copyStatus = document.getElementById("copyStatus");
+
+    let activeGame = null;
+    let currentCode = "";
+    let paymentPaid = false;
+
+    function makeOrderCode() {
+      return "TZ-" + Math.floor(100000 + Math.random() * 900000);
+    }
+
+    function renderPaymentInfo() {
+      bankTextEl.textContent = `${PAYMENT_CONFIG.bankLabel} • ${PAYMENT_CONFIG.accountNumber}`;
+      ibanTextEl.textContent = `IBAN: ${PAYMENT_CONFIG.iban}`;
+      holderTextEl.textContent = `Хүлээн авагч: ${PAYMENT_CONFIG.accountHolder} • ${PAYMENT_CONFIG.phone}`;
+
+      if (PAYMENT_CONFIG.qpayQrImageUrl) {
+        const sep = PAYMENT_CONFIG.qpayQrImageUrl.includes("?") ? "&" : "?";
+        qrFrame.innerHTML = `<img src="${PAYMENT_CONFIG.qpayQrImageUrl}${sep}v=2" alt="Monpay QR" onerror="this.parentElement.innerHTML='<div style=\\'color:#111;font-size:13px;padding:12px;\\'>QR зураг олдсонгүй (monpay-qr.png)</div>'" />`;
+      } else {
+        qrFrame.innerHTML = `<div style="color:#111;font-size:13px;padding:12px;">QR зураг тохируулаагүй</div>`;
+      }
+    }
+
+    function validateInputs() {
+      const idVal = playerId.value.trim();
+      if (!idVal || idVal.length < 3) {
+        validationMsg.className = "err";
+        validationMsg.textContent = "Анхаар: Player ID / Trade URL-ээ зөв оруулна уу (туршилтын 'z' зэрэг богино утга аюултай).";
+        return false;
+      }
+      if (activeGame && activeGame.requiresTradeUrl && !idVal.includes("steamcommunity.com/tradeoffer/new/")) {
+        validationMsg.className = "warn";
+        validationMsg.textContent = "Сануулга: CS2 дээр жинхэнэ Steam Trade URL оруулахыг зөвлөж байна.";
+      } else {
+        validationMsg.className = "warn";
+        validationMsg.textContent = "";
+      }
+      return true;
+    }
+
+    function updateOrderPreview() {
+      if (!activeGame) return;
+      const pack = activeGame.packs[packSelect.selectedIndex] || activeGame.packs[0];
+      const idVal = playerId.value.trim() || "-";
+      const srvVal = serverId.value.trim() || "-";
+      const statusText = paymentPaid ? "ТӨЛБӨР ШИЛЖҮҮЛСЭН (Monpay/IBAN)" : "Төлбөр хүлээгдэж буй";
+
+      orderCodeEl.textContent = currentCode;
+      payAmountEl.textContent = fmtMnt(pack.price);
+      orderPreview.value =
+        `[${currentCode}] TopUpZone | ${activeGame.name} | ${pack.label} (${fmtMnt(pack.price)}) | ` +
+        `ID/Trade URL: ${idVal} | Server: ${srvVal} | ${statusText}`;
+      validateInputs();
+    }
+
+    function openModal(game) {
+      activeGame = game;
+      currentCode = makeOrderCode();
+      paymentPaid = false;
+      copyStatus.textContent = "";
+      modalTitle.textContent = game.name;
+      modalSub.textContent = `${game.category} • ${game.currency}`;
+      idLabel.textContent = game.idHint || "Player ID / Account";
+      playerId.value = "";
+      serverId.value = "";
+
+      packSelect.innerHTML = game.packs
+        .map((p, i) => `<option value="${i}">${p.label} — ${fmtMnt(p.price)}</option>`)
+        .join("");
+
+      updateOrderPreview();
+      modal.classList.add("open");
+    }
+
+    function renderGames(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const list = GAMES.filter(g =>
+        g.name.toLowerCase().includes(q) ||
+        g.category.toLowerCase().includes(q) ||
+        g.currency.toLowerCase().includes(q)
+      );
+
+      grid.innerHTML = list.map(g => {
+        const prices = g.packs.map(p => p.price);
+        const minP = Math.min(...prices);
+        const maxP = Math.max(...prices);
+        return `
+          <article class="card">
+            <div class="card-top">
+              <h3>${g.name}</h3>
+              <span class="badge">${g.category}</span>
+            </div>
+            <div class="meta">${g.packs.length} багц • ${g.currency}</div>
+            <div class="price-range">${fmtMnt(minP)} – ${fmtMnt(maxP)}</div>
+            <button type="button" class="btn" data-game="${g.id}">Захиалах</button>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-game]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const found = GAMES.find(g => g.id === btn.dataset.game);
+          if (found) openModal(found);
+        });
+      });
+    }
+
+    async function copyValue(text, msg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copyStatus.textContent = msg;
+      } catch {
+        orderPreview.select();
+        document.execCommand("copy");
+        copyStatus.textContent = msg;
+      }
+    }
+
+    searchInput.addEventListener("input", () => renderGames(searchInput.value));
+    packSelect.addEventListener("change", updateOrderPreview);
+    playerId.addEventListener("input", updateOrderPreview);
+    serverId.addEventListener("input", updateOrderPreview);
+
+    document.getElementById("closeModal").addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+
+    document.getElementById("copyCodeBtn").addEventListener("click", () => copyValue(currentCode, "Гүйлгээний код хууллаа."));
+    document.getElementById("copyAccountBtn").addEventListener("click", () => copyValue(PAYMENT_CONFIG.accountNumber, "Monpay данс хууллаа."));
+    document.getElementById("copyIbanBtn").addEventListener("click", () => copyValue(PAYMENT_CONFIG.iban, "IBAN данс хууллаа."));
+    document.getElementById("copyHolderBtn").addEventListener("click", () => copyValue(`${PAYMENT_CONFIG.accountHolder} ${PAYMENT_CONFIG.phone}`, "Нэр ба утас хууллаа."));
+    document.getElementById("copyTextBtn").addEventListener("click", () => copyValue(orderPreview.value, "Захиалгын текст хууллаа."));
+    document.getElementById("paidCopy").addEventListener("click", () => {
+      if (!validateInputs()) return;
+      paymentPaid = true;
+      updateOrderPreview();
+      copyValue(orderPreview.value, "Төлсөн төлөвтэй захиалгын текст хуулагдлаа. IG/TikTok DM-ээр явуулаарай.");
+    });
+
+    renderPaymentInfo();
+    renderGames();
+  </script>
+</body>
+</html>
