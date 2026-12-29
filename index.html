@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TopUpZone — Тоглоомын цэнэглэлт</title>
+  <style>
+    :root {
+      --bg: #090b12;
+      --panel: #111522;
+      --panel-2: #171c2e;
+      --text: #eef2ff;
+      --muted: #9aa4c7;
+      --accent: #7c5cff;
+      --accent-2: #22d3ee;
+      --border: rgba(255, 255, 255, 0.09);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, rgba(124,92,255,0.18), transparent 45%),
+                  radial-gradient(circle at 15% 20%, rgba(34,211,238,0.12), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center;
+      padding-bottom: 24px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #090b12;
+    }
+    .brand small { display: block; color: var(--muted); font-size: 12px; }
+    .pill-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 8px 14px; border-radius: 999px; background: var(--panel);
+      border: 1px solid var(--border); color: var(--text); font-size: 13px; text-decoration: none;
+    }
+    .hero { padding: 40px 0 24px; }
+    .hero h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.1; margin-bottom: 12px; }
+    .hero p { color: var(--muted); max-width: 640px; }
+    .controls { display: flex; gap: 12px; flex-wrap: wrap; margin: 24px 0; }
+    .search {
+      flex: 1 1 260px; padding: 12px 16px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 15px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--border); border-radius: 18px; padding: 18px;
+      cursor: pointer; transition: transform .18s ease, border-color .18s ease;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    }
+    .card:hover { transform: translateY(-3px); border-color: rgba(124,92,255,0.6); }
+    .tag {
+      display: inline-block; font-size: 11px; padding: 4px 9px; border-radius: 999px;
+      background: rgba(124,92,255,0.16); color: #c4b5fd; margin-bottom: 8px;
+    }
+    .card h3 { font-size: 17px; margin-bottom: 4px; }
+    .card p { color: var(--muted); font-size: 13px; }
+    .card-foot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .price { color: var(--accent-2); font-weight: 700; }
+    .btn {
+      background: linear-gradient(135deg, var(--accent), #5b3df5);
+      color: #fff; border: 0; border-radius: 10px; padding: 9px 14px;
+      font-weight: 600; cursor: pointer; font-size: 13px;
+    }
+    .btn-secondary {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; font-weight: 600; cursor: pointer; font-size: 12px;
+    }
+    footer {
+      margin-top: 48px; padding: 24px 0; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+      color: var(--muted); font-size: 13px;
+    }
+    /* Modal */
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; place-items: center; padding: 16px; z-index: 50; overflow-y: auto;
+    }
+    .backdrop.open { display: grid; }
+    .modal {
+      width: 100%; max-width: 500px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 20px; padding: 24px;
+      max-height: 92vh; overflow-y: auto;
+    }
+    .modal h2 { margin-bottom: 4px; }
+    .modal label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+    .modal input, .modal select, .modal textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    .qpay-box {
+      margin-top: 14px; padding: 14px; border-radius: 14px;
+      background: var(--panel-2); border: 1px solid rgba(34,211,238,0.28);
+    }
+    .qpay-top {
+      display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+    }
+    .qr-frame {
+      width: 124px; height: 124px; border-radius: 12px; background: #fff;
+      padding: 8px; display: grid; place-items: center; flex: 0 0 auto;
+    }
+    .qr-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .qr-fallback {
+      color: #090b12; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.3;
+    }
+    .qpay-meta { flex: 1 1 200px; font-size: 13px; }
+    .qpay-meta .code {
+      display: inline-block; margin-top: 6px; padding: 4px 8px; border-radius: 8px;
+      background: rgba(124,92,255,0.2); color: #ddd6fe; font-family: monospace; font-size: 12px;
+    }
+    .bank-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 12px; color: var(--muted);
+    }
+    .modal-actions { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; flex-wrap: wrap; }
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 9px 14px; cursor: pointer;
+    }
+    .status { margin-top: 10px; font-size: 13px; color: var(--ok); min-height: 18px; }
+    .status.warn { color: var(--warn); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">TZ</div>
+        <div>
+          <strong>TopUpZone</strong>
+          <small>@topupzone.mn • Хурдан цэнэглэлт</small>
+        </div>
+      </div>
+      <div class="pill-row">
+        <a class="pill" href="#games">Тоглоомууд (10)</a>
+        <a class="pill" href="tel:+97699000000">Утас: 9900-0000</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Тоглоом & дижитал цэнэглэлт нэг дор</h1>
+      <p>ID-аар шууд цэнэглэх болон бэлгийн картууд. Багцаа сонгоод QPay QR-аар төлбөрөө шилжүүлэн захиалгын мессежээ хуулж илгээгээрэй.</p>
+      <div class="controls">
+        <input id="searchInput" class="search" type="search" placeholder="Тоглоом хайх (жнь: Roblox, eFootball, Discord)..." />
+      </div>
+    </section>
+
+    <section id="games" class="grid"></section>
+
+    <footer>
+      <div><strong>TopUpZone</strong> — Улаанбаатар хот (хаягаа энд шинэчилнэ)</div>
+      <div>IG / TikTok: @topupzone.mn • Утас: +976 9900-0000</div>
+    </footer>
+  </div>
+
+  <div id="orderModal" class="backdrop" aria-hidden="true">
+    <div class="modal">
+      <h2 id="modalTitle">Захиалга</h2>
+      <p id="modalSub" style="color: var(--muted); font-size: 13px;"></p>
+
+      <label for="packSelect">Багц сонгох</label>
+      <select id="packSelect"></select>
+
+      <label id="idLabel" for="playerId">Player ID / Account</label>
+      <input id="playerId" type="text" placeholder="Жишээ: 123456789" />
+
+      <label for="serverId">Server / Zone (шаардлагатай бол)</label>
+      <input id="serverId" type="text" placeholder="Жишээ: (1234) эсвэл Asia" />
+
+      <div class="qpay-box">
+        <div class="qpay-top">
+          <div class="qr-frame" id="qrFrame">
+            <div class="qr-fallback">QPay QR<br/>(энд зураг тавина)</div>
+          </div>
+          <div class="qpay-meta">
+            <div><strong style="color: var(--accent-2);">QPay QR төлбөр</strong></div>
+            <div style="color: var(--muted); margin-top: 4px;">
+              Гүйлгээний утгад доорх кодыг заавал бичнэ үү:
+            </div>
+            <span class="code" id="orderCode">TZ-000000</span>
+            <div style="margin-top: 8px; font-weight: 700;" id="payAmount">Дүн: 0₮</div>
+          </div>
+        </div>
+        <div class="bank-row">
+          <span id="bankText">Хаан банк • 5000000000 • TOPUPZONE</span>
+          <button class="btn-secondary" id="copyBank" type="button">Данс хуулах</button>
+        </div>
+      </div>
+
+      <label for="orderPreview">Захиалгын текст (IG/TikTok DM эсвэл чатаар явуулах)</label>
+      <textarea id="orderPreview" rows="3" readonly></textarea>
+
+      <div class="status" id="copyStatus"></div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="closeModal" type="button">Хаах</button>
+        <button class="btn-secondary" id="copyOrder" type="button">Текст хуулах</button>
+        <button class="btn" id="paidCopyOrder" type="button">Төлсөн — Захиалга хуулах</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PAYMENT_CONFIG = {
+      qpayQrImageUrl: "",
+      bankLabel: "Хаан банк",
+      accountNumber: "5000000000",
+      accountHolder: "TOPUPZONE"
+    };
+
+    const GAMES = [
+      { id: "mlbb", name: "Mobile Legends: Bang Bang", category: "MOBA", currency: "Diamonds", idHint: "User ID", packs: [
+        { label: "86 Diamonds", price: 6500 },
+        { label: "172 Diamonds", price: 12500 },
+        { label: "Weekly Pass", price: 7500 }
+      ]},
+      { id: "pubg", name: "PUBG Mobile", category: "Battle Royale", currency: "UC", idHint: "Character ID", packs: [
+        { label: "60 UC", price: 4200 },
+        { label: "325 UC", price: 19500 },
+        { label: "660 UC", price: 38000 }
+      ]},
+      { id: "cs2", name: "Counter-Strike 2", category: "FPS / Steam", currency: "Wallet / Prime", idHint: "Steam Profile / Trade URL", packs: [
+        { label: "$5 Wallet", price: 19000 },
+        { label: "$10 Wallet", price: 37500 },
+        { label: "Prime Upgrade", price: 58000 }
+      ]},
+      { id: "dota2", name: "Dota 2", category: "MOBA / Steam", currency: "Wallet / Plus", idHint: "Steam Friend ID", packs: [
+        { label: "Dota Plus 1 сар", price: 16500 },
+        { label: "$10 Wallet", price: 37500 },
+        { label: "$25 Wallet", price: 92000 }
+      ]},
+      { id: "lol", name: "League of Legends", category: "MOBA", currency: "RP", idHint: "Riot ID#TAG", packs: [
+        { label: "575 RP", price: 19000 },
+        { label: "1380 RP", price: 42000 },
+        { label: "2800 RP", price: 82000 }
+      ]},
+      { id: "roblox", name: "Roblox", category: "Sandbox", currency: "Robux", idHint: "Username", packs: [
+        { label: "400 Robux", price: 21000 },
+        { label: "800 Robux", price: 40000 },
+        { label: "1700 Robux", price: 81000 }
+      ]},
+      { id: "fortnite", name: "Fortnite", category: "Battle Royale", currency: "V-Bucks", idHint: "Epic Display Name", packs: [
+        { label: "1000 V-Bucks", price: 33000 },
+        { label: "2800 V-Bucks", price: 82000 },
+        { label: "Crew Pack", price: 45000 }
+      ]},
+      { id: "minecraft", name: "Minecraft", category: "Sandbox", currency: "Minecoins / Edition", idHint: "Gamertag / Email", packs: [
+        { label: "1720 Minecoins", price: 38000 },
+        { label: "3500 Minecoins", price: 74000 },
+        { label: "Java & Bedrock", price: 115000 }
+      ]},
+      { id: "efootball", name: "eFootball", category: "Sports", currency: "Coins", idHint: "Konami ID / User ID", packs: [
+        { label: "130 Coins", price: 5000 },
+        { label: "550 Coins", price: 19500 },
+        { label: "1040 Coins", price: 36000 }
+      ]},
+      { id: "discord", name: "Discord Nitro", category: "Service", currency: "Nitro / Boost", idHint: "Discord Username", packs: [
+        { label: "Nitro Basic 1 сар", price: 12000 },
+        { label: "Nitro 1 сар", price: 36000 },
+        { label: "2x Server Boost", price: 24000 }
+      ]}
+    ];
+
+    const fmtMnt = (n) => n.toLocaleString("mn-MN") + "₮";
+
+    const grid = document.getElementById("games");
+    const searchInput = document.getElementById("searchInput");
+    const modal = document.getElementById("orderModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSub = document.getElementById("modalSub");
+    const packSelect = document.getElementById("packSelect");
+    const idLabel = document.getElementById("idLabel");
+    const playerId = document.getElementById("playerId");
+    const serverId = document.getElementById("serverId");
+    const orderPreview = document.getElementById("orderPreview");
+    const orderCodeEl = document.getElementById("orderCode");
+    const payAmountEl = document.getElementById("payAmount");
+    const bankTextEl = document.getElementById("bankText");
+    const qrFrame = document.getElementById("qrFrame");
+    const copyStatus = document.getElementById("copyStatus");
+
+    let activeGame = null;
+    let currentCode = "";
+    let paymentPaid = false;
+
+    bankTextEl.textContent = `${PAYMENT_CONFIG.bankLabel} • ${PAYMENT_CONFIG.accountNumber} • ${PAYMENT_CONFIG.accountHolder}`;
+
+    function renderQrBox() {
+      if (PAYMENT_CONFIG.qpayQrImageUrl) {
+        qrFrame.innerHTML = `<img src="${PAYMENT_CONFIG.qpayQrImageUrl}" alt="QPay QR код" />`;
+      } else {
+        qrFrame.innerHTML = `<div class="qr-fallback">QPay QR<br/>Зураг тохируулаагүй<br/>(PAYMENT_CONFIG)</div>`;
+      }
+    }
+    renderQrBox();
+
+    function makeOrderCode() {
+      return "TZ-" + Math.floor(100000 + Math.random() * 900000);
+    }
+
+    function renderGames(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const list = GAMES.filter(g =>
+        g.name.toLowerCase().includes(q) ||
+        g.category.toLowerCase().includes(q) ||
+        g.currency.toLowerCase().includes(q)
+      );
+      grid.innerHTML = list.map(g => `
+        <article class="card" data-id="${g.id}">
+          <div>
+            <span class="tag">${g.category}</span>
+            <h3>${g.name}</h3>
+            <p>${g.currency} • ${g.packs.length} багц</p>
+          </div>
+          <div class="card-foot">
+            <span class="price">${fmtMnt(g.packs[0].price)}</span>
+            <button class="btn" type="button">Сонгох</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function updatePreview() {
+      if (!activeGame) return;
+      const pack = activeGame.packs[Number(packSelect.value)] || activeGame.packs[0];
+      payAmountEl.textContent = `Дүн: ${fmtMnt(pack.price)}`;
+      orderCodeEl.textContent = currentCode;
+      const payState = paymentPaid ? "ТӨЛБӨР ШИЛЖҮҮЛСЭН (QPay)" : "Төлбөр хүлээгдэж буй";
+      orderPreview.value =
+        `[${currentCode}] TopUpZone | ${activeGame.name} | ${pack.label} (${fmtMnt(pack.price)}) | ` +
+        `${activeGame.idHint}: ${playerId.value || "-"} | Server: ${serverId.value || "-"} | ${payState}`;
+    }
+
+    async function copyText(text, msg, isWarn = false) {
+      copyStatus.classList.toggle("warn", isWarn);
+      try {
+        await navigator.clipboard.writeText(text);
+        copyStatus.textContent = msg;
+      } catch {
+        orderPreview.select();
+        document.execCommand("copy");
+        copyStatus.textContent = msg;
+      }
+    }
+
+    grid.addEventListener("click", (e) => {
+      const card = e.target.closest(".card");
+      if (!card) return;
+      activeGame = GAMES.find(g => g.id === card.dataset.id);
+      currentCode = makeOrderCode();
+      paymentPaid = false;
+
+      modalTitle.textContent = activeGame.name;
+      modalSub.textContent = `${activeGame.currency} цэнэглэлт`;
+      idLabel.textContent = activeGame.idHint;
+      packSelect.innerHTML = activeGame.packs
+        .map((p, idx) => `<option value="${idx}">${p.label} — ${fmtMnt(p.price)}</option>`)
+        .join("");
+      playerId.value = "";
+      serverId.value = "";
+      copyStatus.textContent = "";
+      copyStatus.classList.remove("warn");
+      updatePreview();
+      modal.classList.add("open");
+    });
+
+    [packSelect, playerId, serverId].forEach(el => el.addEventListener("input", updatePreview));
+    searchInput.addEventListener("input", (e) => renderGames(e.target.value));
+
+    document.getElementById("closeModal").addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+
+    document.getElementById("copyBank").addEventListener("click", () => {
+      copyText(PAYMENT_CONFIG.accountNumber, `Дансны дугаар (${PAYMENT_CONFIG.accountNumber}) хуулагдлаа!`);
+    });
+
+    document.getElementById("copyOrder").addEventListener("click", () => {
+      copyText(orderPreview.value, "Захиалгын текст хуулагдлаа! IG/TikTok DM эсвэл чатаар илгээгээрэй.");
+    });
+
+    document.getElementById("paidCopyOrder").addEventListener("click", () => {
+      if (!playerId.value.trim()) {
+        copyText(orderPreview.value, "Анхаар: Player ID/Account хоосон байна, гэхдээ текст хууллаа.", true);
+        return;
+      }
+      paymentPaid = true;
+      updatePreview();
+      copyText(orderPreview.value, "Төлбөр тэмдэглэгдэж, захиалгын текст хуулагдлаа! Чат руу илгээгээрэй.");
+    });
+
+    renderGames();
+  </script>
+</body>
+</htm
